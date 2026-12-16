@@ -1,0 +1,69 @@
+version: 2
+
+sources:
+  - name: raw
+    database: dbt_sales
+    schema: raw
+    description: "Raw, unmodified sales data landed from the synthetic generator. All staging models read only through this source."
+    freshness:
+      warn_after: {count: 24, period: hour}
+      error_after: {count: 48, period: hour}
+    loaded_at_field: updated_at
+    tables:
+      - name: customers
+        description: "Raw customer rows. May contain messy values (extra spaces, mixed case) and a few duplicates."
+        columns:
+          - name: customer_id
+            description: "Synthetic customer identifier."
+          - name: name
+            description: "Customer name. May have extra spaces / mixed case."
+          - name: email
+            description: "Customer email. May have extra spaces / mixed case."
+          - name: city
+            description: "Customer city."
+          - name: created_at
+            description: "Timestamp the customer was created."
+          - name: updated_at
+            description: "Timestamp the customer was last updated. Used for source freshness."
+      - name: products
+        description: "Raw product rows."
+        columns:
+          - name: product_id
+            description: "Synthetic product identifier."
+          - name: name
+            description: "Product name."
+          - name: category
+            description: "Product category."
+          - name: unit_price
+            description: "List unit price."
+          - name: updated_at
+            description: "Timestamp the product was last updated. Used for source freshness and snapshotting."
+      - name: orders
+        description: "Raw order rows. Status may be mixed-case; used for cancellation-rate analysis."
+        loaded_at_field: ordered_at
+        columns:
+          - name: order_id
+            description: "Synthetic order identifier."
+          - name: customer_id
+            description: "Customer who placed the order."
+          - name: status
+            description: "Order status: placed, completed, cancelled, returned. May be mixed-case."
+          - name: ordered_at
+            description: "Timestamp the order was placed. Used for source freshness and daily revenue."
+          - name: updated_at
+            description: "Timestamp the order was last updated. Used by the incremental strategy."
+      - name: order_items
+        description: "Raw order line items."
+        columns:
+          - name: order_item_id
+            description: "Synthetic order line identifier."
+          - name: order_id
+            description: "Order this line belongs to."
+          - name: product_id
+            description: "Product purchased on this line."
+          - name: quantity
+            description: "Quantity purchased. Must be positive (tested)."
+          - name: unit_price
+            description: "Unit price at time of purchase. Must be positive (tested)."
+          - name: updated_at
+            description: "Timestamp the line was last updated. Mirrors the parent order's updated_at."
