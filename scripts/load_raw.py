@@ -8,14 +8,15 @@ docker-compose.yml and profiles.yml).
 Usage:
   python scripts/load_raw.py
 """
+
 from __future__ import annotations
 
-import csv
 import os
 import sys
 
 import psycopg2
 from psycopg2 import sql
+
 
 # Simple .env loader (keeps deps minimal; no python-dotenv required)
 def load_dotenv(path: str = ".env") -> None:
@@ -41,7 +42,9 @@ def get_conn():
     )
 
 
-DATA_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data")
+DATA_DIR = os.path.join(
+    os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data"
+)
 
 # name -> (columns SQL, csv file, column order for csv)
 RAW_TABLES = {
@@ -80,12 +83,22 @@ def main() -> int:
         for table, (cols, csv_name) in RAW_TABLES.items():
             csv_path = os.path.join(DATA_DIR, csv_name)
             if not os.path.exists(csv_path):
-                print(f"  !! {csv_name} not found at {csv_path} — run generate_data.py first")
+                print(
+                    f"  !! {csv_name} not found at {csv_path} — run generate_data.py first"
+                )
                 return 1
 
             # Drop + recreate for idempotency (CASCADE drops dependent views)
-            cur.execute(sql.SQL("DROP TABLE IF EXISTS raw.{} CASCADE").format(sql.Identifier(table)))
-            cur.execute(sql.SQL("CREATE TABLE raw.{} ({})").format(sql.Identifier(table), sql.SQL(cols)))
+            cur.execute(
+                sql.SQL("DROP TABLE IF EXISTS raw.{} CASCADE").format(
+                    sql.Identifier(table)
+                )
+            )
+            cur.execute(
+                sql.SQL("CREATE TABLE raw.{} ({})").format(
+                    sql.Identifier(table), sql.SQL(cols)
+                )
+            )
 
             with open(csv_path) as f:
                 # Derive column names from the CSV header (authoritative) so we
@@ -93,14 +106,18 @@ def main() -> int:
                 header = f.readline().strip().split(",")
                 f.seek(0)
                 cur.copy_expert(
-                    sql.SQL("COPY raw.{} ({}) FROM STDIN WITH (FORMAT CSV, HEADER true)").format(
+                    sql.SQL(
+                        "COPY raw.{} ({}) FROM STDIN WITH (FORMAT CSV, HEADER true)"
+                    ).format(
                         sql.Identifier(table),
                         sql.SQL(", ".join('"{}"'.format(h) for h in header)),
                     ),
                     f,
                 )
 
-            cur.execute(sql.SQL("SELECT COUNT(*) FROM raw.{}").format(sql.Identifier(table)))
+            cur.execute(
+                sql.SQL("SELECT COUNT(*) FROM raw.{}").format(sql.Identifier(table))
+            )
             count = cur.fetchone()[0]
             print(f"  {table}: loaded {count} rows")
 
