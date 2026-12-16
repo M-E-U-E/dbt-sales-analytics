@@ -1,0 +1,17 @@
+version: 2
+
+exposures:
+  - name: sales_dashboard
+    type: dashboard
+    maturity: high
+    url: https://example.com/sales-dashboard
+    description: "Executive sales dashboard showing daily/monthly revenue, top customers, best-selling categories, and cancellation rate"
+    depends_on:
+      - ref('mart_daily_revenue')
+      - ref('dim_customers')
+      - ref('dim_products')
+      - ref('fct_orders')
+      - ref('fct_order_items')
+    owner:
+      name: Data Team
+      email: data@example.com
