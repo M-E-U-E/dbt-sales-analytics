@@ -1,10 +1,8 @@
 # Sales Analytics with dbt and PostgreSQL
 
-[![CI](https://github.com/<owner>/dbt-sales-analytics/actions/workflows/ci.yml/badge.svg)](https://github.com/<owner>/dbt-sales-analytics/actions/workflows/ci.yml)
 [![dbt](https://img.shields.io/badge/dbt-1.12.8-orange)](https://docs.getdbt.com/)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-blue)](https://www.postgresql.org/)
 [![Python](https://img.shields.io/badge/Python-3.12-green)](https://www.python.org/)
-[![License](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 A complete **dbt + PostgreSQL** analytics project transforming raw sales data into tested, documented models for revenue trends, top customers, best-selling categories, and cancellation rates.
 
@@ -192,12 +190,6 @@ GitHub Actions (`.github/workflows/ci.yml`) on push/PR to `main`:
 - Fixed seed (`SEED = 42`) in `generate_data.py`
 - Pinned dbt packages (`packages.yml`, `package-lock.yml`)
 - Pinned Python deps (`requirements.txt`)
-
----
-
-## License
-
-MIT — see [LICENSE](LICENSE)
 
 ---
 
