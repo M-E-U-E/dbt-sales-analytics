@@ -1,0 +1,98 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: dbt
+          POSTGRES_PASSWORD: dbt
+          POSTGRES_DB: dbt_sales
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd="pg_isready -U dbt -d dbt_sales"
+          --health-interval=5s
+          --health-timeout=3s
+          --health-retries=10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Wait for PostgreSQL to be ready
+        run: |
+          for i in {1..30}; do
+            if pg_isready -h localhost -p 5432 -U dbt -d dbt_sales; then
+              echo "PostgreSQL is ready"
+              exit 0
+            fi
+            echo "Waiting for PostgreSQL... ($i/30)"
+            sleep 2
+          done
+          echo "PostgreSQL did not become ready in time"
+          exit 1
+
+      - name: Generate and load sample data
+        env:
+          DBT_HOST: localhost
+          DBT_PORT: 5432
+          DBT_USER: dbt
+          DBT_PASSWORD: dbt
+          DBT_DBNAME: dbt_sales
+          DBT_SCHEMA: raw
+        run: |
+          python scripts/generate_data.py
+          python scripts/load_raw.py
+
+      - name: Install dbt dependencies
+        run: dbt deps
+
+      - name: Run dbt build (models + tests)
+        env:
+          DBT_HOST: localhost
+          DBT_PORT: 5432
+          DBT_USER: dbt
+          DBT_PASSWORD: dbt
+          DBT_DBNAME: dbt_sales
+          DBT_SCHEMA: raw
+          DBT_THREADS: 4
+        run: dbt build
+
+      - name: Generate dbt documentation
+        env:
+          DBT_HOST: localhost
+          DBT_PORT: 5432
+          DBT_USER: dbt
+          DBT_PASSWORD: dbt
+          DBT_DBNAME: dbt_sales
+          DBT_SCHEMA: raw
+          DBT_THREADS: 4
+        run: dbt docs generate
+
+      - name: Upload documentation artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: dbt-docs
+          path: target/
+          retention-days: 7
