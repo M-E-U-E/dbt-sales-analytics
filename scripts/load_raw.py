@@ -83,8 +83,8 @@ def main() -> int:
                 print(f"  !! {csv_name} not found at {csv_path} — run generate_data.py first")
                 return 1
 
-            # Drop + recreate for idempotency
-            cur.execute(sql.SQL("DROP TABLE IF EXISTS raw.{}").format(sql.Identifier(table)))
+            # Drop + recreate for idempotency (CASCADE drops dependent views)
+            cur.execute(sql.SQL("DROP TABLE IF EXISTS raw.{} CASCADE").format(sql.Identifier(table)))
             cur.execute(sql.SQL("CREATE TABLE raw.{} ({})").format(sql.Identifier(table), sql.SQL(cols)))
 
             with open(csv_path) as f:
