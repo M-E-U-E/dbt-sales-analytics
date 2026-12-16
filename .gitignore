@@ -1,0 +1,17 @@
+# Secrets / credentials - never commit
+profiles.yml
+.env
+
+# dbt artifacts
+target/
+dbt_packages/
+logs/
+
+# machine-local dev tool artifacts
+.user.yml
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
