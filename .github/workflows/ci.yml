@@ -81,7 +81,7 @@ jobs:
           DBT_USER: dbt
           DBT_PASSWORD: dbt
           DBT_DB: dbt_sales
-          DBT_SCHEMA: raw
+          DBT_SCHEMA: dev
           DBT_THREADS: 4
         run: dbt build
 
@@ -93,7 +93,7 @@ jobs:
           DBT_USER: dbt
           DBT_PASSWORD: dbt
           DBT_DB: dbt_sales
-          DBT_SCHEMA: raw
+          DBT_SCHEMA: dev
           DBT_THREADS: 4
         run: dbt docs generate
 

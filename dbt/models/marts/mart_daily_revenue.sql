@@ -6,6 +6,6 @@ select
     count(distinct order_id) as order_count,
     count(distinct customer_id) as customer_count
 from {{ ref('fct_orders') }}
-where status != 'cancelled'
+where status = 'completed'
 group by ordered_at::date
 order by revenue_date
