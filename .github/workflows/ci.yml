@@ -59,33 +59,40 @@ jobs:
           DBT_PORT: 5432
           DBT_USER: dbt
           DBT_PASSWORD: dbt
-          DBT_DBNAME: dbt_sales
+          DBT_DB: dbt_sales
           DBT_SCHEMA: raw
         run: |
           python scripts/generate_data.py
           python scripts/load_raw.py
 
+      - name: Set up dbt profiles
+        working-directory: dbt
+        run: cp profiles.yml.example profiles.yml
+
       - name: Install dbt dependencies
+        working-directory: dbt
         run: dbt deps
 
       - name: Run dbt build (models + tests)
+        working-directory: dbt
         env:
           DBT_HOST: localhost
           DBT_PORT: 5432
           DBT_USER: dbt
           DBT_PASSWORD: dbt
-          DBT_DBNAME: dbt_sales
+          DBT_DB: dbt_sales
           DBT_SCHEMA: raw
           DBT_THREADS: 4
         run: dbt build
 
       - name: Generate dbt documentation
+        working-directory: dbt
         env:
           DBT_HOST: localhost
           DBT_PORT: 5432
           DBT_USER: dbt
           DBT_PASSWORD: dbt
-          DBT_DBNAME: dbt_sales
+          DBT_DB: dbt_sales
           DBT_SCHEMA: raw
           DBT_THREADS: 4
         run: dbt docs generate
@@ -94,5 +101,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: dbt-docs
-          path: target/
+          path: dbt/target/
           retention-days: 7

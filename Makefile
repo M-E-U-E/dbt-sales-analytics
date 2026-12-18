@@ -10,12 +10,16 @@ ifeq ($(OS),Windows_NT)
   DBT := $(DBT_SCRIPTS)/dbt.exe
 endif
 
+# dbt project lives in dbt/; compose stack lives in infra/
+DBT_DIR := dbt
+COMPOSE := docker compose -f infra/docker-compose.yml
+
 .PHONY: up data build docs down seed deps run test clean full
 
 ## Start PostgreSQL 16 in Docker
 up:
-	docker compose up -d
-	docker compose ps
+	$(COMPOSE) up -d
+	$(COMPOSE) ps
 
 ## Load raw data (regenerates + loads via scripts)
 data:
@@ -24,37 +28,37 @@ data:
 
 ## Run dbt deps + build (models + tests)
 build:
-	$(DBT) deps
-	$(DBT) build
+	cd $(DBT_DIR) && $(DBT) deps
+	cd $(DBT_DIR) && $(DBT) build
 
 ## Generate docs + serve
 docs:
-	$(DBT) docs generate
-	$(DBT) docs serve --port 8080
+	cd $(DBT_DIR) && $(DBT) docs generate
+	cd $(DBT_DIR) && $(DBT) docs serve --port 8080
 
 ## Stop PostgreSQL
 down:
-	docker compose down
+	$(COMPOSE) down
 
 ## Install dbt packages only
 deps:
-	$(DBT) deps
+	cd $(DBT_DIR) && $(DBT) deps
 
 ## Run dbt seed only
 seed:
-	$(DBT) seed
+	cd $(DBT_DIR) && $(DBT) seed
 
 ## Run dbt models only
 run:
-	$(DBT) run
+	cd $(DBT_DIR) && $(DBT) run
 
 ## Run dbt tests only
 test:
-	$(DBT) test
+	cd $(DBT_DIR) && $(DBT) test
 
 ## Clean dbt artifacts
 clean:
-	rm -rf target dbt_packages logs
+	rm -rf $(DBT_DIR)/target $(DBT_DIR)/dbt_packages $(DBT_DIR)/logs
 
 ## Full setup: up + data + build + docs
 full: up data build docs

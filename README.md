@@ -27,24 +27,24 @@ A complete **dbt + PostgreSQL** analytics project transforming raw sales data in
 
 ```bash
 # 1. Start PostgreSQL
-docker compose up -d
+docker compose -f infra/docker-compose.yml up -d
 
 # 2. Configure (copy examples, adjust if needed)
 cp .env.example .env
-cp profiles.yml.example profiles.yml
+cp dbt/profiles.yml.example dbt/profiles.yml
 
 # 3. Generate & load sample data (500 customers, 50 products, 5,000 orders)
 python scripts/generate_data.py
 python scripts/load_raw.py
 
 # 4. Install dbt packages
-dbt deps
+cd dbt && dbt deps
 
 # 5. Build models & run tests
-dbt build
+cd dbt && dbt build
 
 # 6. View docs
-dbt docs serve --port 8080
+cd dbt && dbt docs serve --port 8080
 # Open http://localhost:8080
 ```
 
@@ -74,39 +74,43 @@ make full      # Complete setup: up + data + build + docs
 
 ```
 dbt-sales-analytics/
-├── docker-compose.yml          # PostgreSQL 16
-├── profiles.yml.example        # dbt profile template
-├── .env.example                # Env vars template
-├── requirements.txt            # Python deps (dbt, ruff)
-├── packages.yml                # dbt packages (dbt_utils)
-├── package-lock.yml            # dbt package lockfile
 ├── Makefile                    # Common commands
-├── dbt_project.yml             # dbt config
-├── scripts/
-│   ├── generate_data.py        # Synthetic data (SEED=42)
-│   └── load_raw.py             # Idempotent CSV → raw schema
-├── models/
-│   ├── sources.yml             # Sources + freshness
-│   ├── schema.yml              # 31 data tests
-│   ├── exposures.yml           # sales_dashboard exposure
-│   ├── staging/                # Cleaned views
-│   │   ├── stg_customers.sql
-│   │   ├── stg_products.sql
-│   │   ├── stg_orders.sql
-│   │   └── stg_order_items.sql
-│   ├── intermediate/           # Business logic
-│   │   └── int_order_totals.sql
-│   └── marts/                  # Analytical models
-│       ├── dim_customers.sql
-│       ├── dim_products.sql
-│       ├── fct_orders.sql              # Incremental (delete+insert)
-│       ├── fct_order_items.sql
-│       └── mart_daily_revenue.sql
-├── macros/
-│   ├── assert_positive_price.sql
-│   └── assert_positive_quantity.sql
-└── snapshots/
-    └── products_snapshot.sql   # SCD Type 2 (updated_at)
+├── README.md
+├── requirements.txt            # Python deps (dbt, ruff)
+├── .env.example                # Env vars template
+├── .github/workflows/ci.yml    # GitHub Actions CI
+├── infra/
+│   └── docker-compose.yml      # PostgreSQL 16
+├── dbt/                        # dbt project
+│   ├── dbt_project.yml
+│   ├── profiles.yml.example    # dbt profile template
+│   ├── packages.yml            # dbt packages (dbt_utils)
+│   ├── package-lock.yml
+│   ├── models/
+│   │   ├── sources.yml         # Sources + freshness
+│   │   ├── schema.yml          # 31 data tests
+│   │   ├── exposures.yml       # sales_dashboard exposure
+│   │   ├── staging/            # Cleaned views
+│   │   │   ├── stg_customers.sql
+│   │   │   ├── stg_products.sql
+│   │   │   ├── stg_orders.sql
+│   │   │   └── stg_order_items.sql
+│   │   ├── intermediate/       # Business logic
+│   │   │   └── int_order_totals.sql
+│   │   └── marts/              # Analytical models
+│   │       ├── dim_customers.sql
+│   │       ├── dim_products.sql
+│   │       ├── fct_orders.sql              # Incremental (delete+insert)
+│   │       ├── fct_order_items.sql
+│   │       └── mart_daily_revenue.sql
+│   ├── macros/
+│   │   ├── assert_positive_price.sql
+│   │   └── assert_positive_quantity.sql
+│   └── snapshots/
+│       └── products_snapshot.sql   # SCD Type 2 (updated_at)
+└── scripts/
+    ├── generate_data.py        # Synthetic data (SEED=42)
+    └── load_raw.py             # Idempotent CSV → raw schema
 ```
 
 ---
@@ -136,7 +140,7 @@ dbt-sales-analytics/
 - Source freshness on `orders` (warn 24h, error 48h)
 
 ```bash
-dbt test
+cd dbt && dbt test
 ```
 
 ---
@@ -152,7 +156,7 @@ dbt test
 # Test incremental load
 python scripts/generate_data.py --new-batch
 python scripts/load_raw.py
-dbt run --select fct_orders
+cd dbt && dbt run --select fct_orders
 ```
 
 **products_snapshot** — SCD Type 2 timestamp strategy on `updated_at`, `unique_key=product_id`
@@ -164,10 +168,11 @@ dbt run --select fct_orders
 GitHub Actions (`.github/workflows/ci.yml`) on push/PR to `main`:
 1. PostgreSQL 16 service (port 5432)
 2. Install Python deps
-3. `dbt deps`
-4. Generate & load sample data
-5. `dbt build` (models + tests)
-6. `dbt docs generate` (artifact upload)
+3. Set up `dbt/profiles.yml` from the example
+4. `dbt deps`
+5. Generate & load sample data
+6. `dbt build` (models + tests)
+7. `dbt docs generate` (artifact upload)
 
 ---
 
@@ -179,7 +184,7 @@ GitHub Actions (`.github/workflows/ci.yml`) on push/PR to `main`:
 | `DBT_PORT` | `5433` | Local Docker port (CI uses 5432) |
 | `DBT_USER` | `dbt` | Database user |
 | `DBT_PASSWORD` | `dbt` | Database password |
-| `DBT_DBNAME` | `dbt_sales` | Database name |
+| `DBT_DB` | `dbt_sales` | Database name |
 | `DBT_SCHEMA` | `raw` | Default source schema |
 | `DBT_THREADS` | `4` | dbt parallelism |
 
