@@ -1,0 +1,62 @@
+version: 2
+
+models:
+  - name: stg_customers
+    description: "Cleaned customer data with deduplication"
+    columns:
+      - name: customer_id
+        description: "Primary key"
+        tests:
+          - unique
+          - not_null
+      - name: email
+        description: "Lowercased, trimmed email"
+        tests:
+          - not_null
+
+  - name: stg_products
+    description: "Cleaned product data"
+    columns:
+      - name: product_id
+        description: "Primary key"
+        tests:
+          - unique
+          - not_null
+      - name: unit_price
+        description: "List unit price"
+        tests:
+          - not_null
+
+  - name: stg_orders
+    description: "Cleaned order data with normalized status"
+    columns:
+      - name: order_id
+        description: "Primary key"
+        tests:
+          - unique
+          - not_null
+      - name: status
+        description: "Normalized lowercase status"
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['placed', 'completed', 'cancelled', 'returned']
+
+  - name: stg_order_items
+    description: "Raw order line items"
+    columns:
+      - name: order_item_id
+        description: "Primary key"
+        tests:
+          - unique
+          - not_null
+      - name: quantity
+        description: "Quantity purchased"
+        tests:
+          - not_null
+          - assert_positive_quantity
+      - name: unit_price
+        description: "Unit price at time of purchase"
+        tests:
+          - not_null
+          - assert_positive_price

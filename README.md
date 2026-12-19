@@ -87,57 +87,84 @@ dbt-sales-analytics/
 │   ├── packages.yml            # dbt packages (dbt_utils)
 │   ├── package-lock.yml
 │   ├── models/
-│   │   ├── sources.yml         # Sources + freshness
-│   │   ├── schema.yml          # 31 data tests
+│   │   ├── staging/
+│   │   │   ├── shop/
+│   │   │   │   ├── stg_customers.sql
+│   │   │   │   ├── stg_products.sql
+│   │   │   │   ├── stg_orders.sql
+│   │   │   │   ├── stg_order_items.sql
+│   │   │   │   ├── sources.yml
+│   │   │   │   └── schema.yml
+│   │   ├── intermediate/
+│   │   │   ├── int_customers.sql
+│   │   │   ├── int_products.sql
+│   │   │   ├── int_order_items.sql
+│   │   │   ├── int_order_totals.sql
+│   │   │   └── schema.yml
+│   │   ├── marts/
+│   │   │   ├── core/
+│   │   │   │   ├── dim_customers.sql
+│   │   │   │   ├── dim_products.sql
+│   │   │   │   ├── fct_orders.sql              # Incremental (delete+insert)
+│   │   │   │   ├── fct_order_items.sql
+│   │   │   │   └── schema.yml
+│   │   │   └── finance/
+│   │   │       ├── mart_daily_revenue.sql      # Excludes cancelled
+│   │   │       └── schema.yml
 │   │   ├── exposures.yml       # sales_dashboard exposure
-│   │   ├── staging/            # Cleaned views
-│   │   │   ├── stg_customers.sql
-│   │   │   ├── stg_products.sql
-│   │   │   ├── stg_orders.sql
-│   │   │   └── stg_order_items.sql
-│   │   ├── intermediate/       # Business logic
-│   │   │   └── int_order_totals.sql
-│   │   └── marts/              # Analytical models
-│   │       ├── dim_customers.sql
-│   │       ├── dim_products.sql
-│   │       ├── fct_orders.sql              # Incremental (delete+insert)
-│   │       ├── fct_order_items.sql
-│   │       └── mart_daily_revenue.sql
 │   ├── macros/
-│   │   ├── assert_positive_price.sql
-│   │   └── assert_positive_quantity.sql
 │   └── snapshots/
 │       └── products_snapshot.sql   # SCD Type 2 (updated_at)
-└── scripts/
-    ├── generate_data.py        # Synthetic data (SEED=42)
-    └── load_raw.py             # Idempotent CSV → raw schema
+├── scripts/
+│   ├── generate_data.py        # Synthetic data (SEED=42)
+│   └── load_raw.py             # Idempotent CSV → raw schema
+└── tests/
+    ├── generic/                # Custom generic tests (macros)
+    │   ├── assert_positive_price.sql
+    │   └── assert_positive_quantity.sql
+    └── singular/               # One-off data tests
+        ├── order_total_equals_line_items.sql
+        └── daily_revenue_equals_completed_revenue.sql
 ```
 
 ---
 
 ## Data Models & Architecture
 
-**Staging (Views):** `stg_customers` (deduped), `stg_products`, `stg_orders` (normalized status), `stg_order_items`
+**Staging (Views — `dev_staging`):** `stg_customers` (deduped), `stg_products`, `stg_orders` (normalized status), `stg_order_items` — all read from `source('raw', ...)`
 
-**Intermediate (Views):** `int_order_totals` — order totals (qty × price)
+**Intermediate (Views — `dev_intermediate`):** `int_customers`, `int_products`, `int_order_items`, `int_order_totals` — business logic layer; marts depend only on these
 
-**Marts (Tables):** `dim_customers`, `dim_products`, `fct_orders` (incremental, `unique_key=order_id`), `fct_order_items` (line_total), `mart_daily_revenue` (excludes cancelled)
+**Marts — Core (Tables — `dev_marts`):** `dim_customers`, `dim_products`, `fct_orders` (incremental, `unique_key=order_id`), `fct_order_items` (line_total)
 
-**Snapshot:** `products_snapshot` — SCD Type 2 on `updated_at`
+**Marts — Finance (Tables — `dev_marts`):** `mart_daily_revenue` (completed orders only)
+
+**Snapshot:** `products_snapshot` — SCD Type 2 timestamp strategy on `updated_at`, `unique_key=product_id`
 
 **Exposure:** `sales_dashboard` — downstream dependency on 5 mart models
 
 ---
 
+## Dependency Rules
+
+- **Staging** reads from `source('raw', ...)` only
+- **Intermediate** reads from **staging** only
+- **Marts** (core & finance) read from **intermediate** only
+- **No mart model reads from raw or staging directly**
+- Business rules defined **once** in intermediate layer
+
+---
+
 ## Testing & Data Quality
 
-**31 tests** covering:
+**54 tests** covering:
 - Unique keys on all primary keys
 - Not null on required columns
 - Accepted values (order status, product category)
-- Custom macros: `assert_positive_price`, `assert_positive_quantity`
+- Custom generic tests: `assert_positive_price`, `assert_positive_quantity`
 - Referential integrity (fact ↔ dimension)
 - Source freshness on `orders` (warn 24h, error 48h)
+- **Singular tests:** order total equals sum of line items; daily revenue equals completed revenue
 
 ```bash
 cd dbt && dbt test
@@ -149,8 +176,8 @@ cd dbt && dbt test
 
 **fct_orders** — incremental `delete+insert`:
 - Unique key: `order_id`
-- Filter: `updated_at > (select max(updated_at) from {{ this }})`
-- Handles new orders + updates to existing
+- Filter: `updated_at >= (select max(updated_at) from {{ this }})`
+- Handles new orders + updates to existing (no duplicates after new batch)
 
 ```bash
 # Test incremental load
@@ -160,6 +187,12 @@ cd dbt && dbt run --select fct_orders
 ```
 
 **products_snapshot** — SCD Type 2 timestamp strategy on `updated_at`, `unique_key=product_id`
+
+---
+
+## Contracts (Enforced)
+
+All mart models (`dim_customers`, `dim_products`, `fct_orders`, `fct_order_items`, `mart_daily_revenue`) have **enforced contracts** with `data_type` defined for every column. Incremental `fct_orders` uses `on_schema_change='fail'`.
 
 ---
 

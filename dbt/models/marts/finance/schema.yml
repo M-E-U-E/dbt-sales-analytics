@@ -1,0 +1,23 @@
+version: 2
+
+models:
+  - name: mart_daily_revenue
+    description: "Daily revenue aggregation (completed orders only)"
+    columns:
+      - name: revenue_date
+        description: "Primary key (date grain)"
+        data_type: date
+        tests:
+          - unique
+          - not_null
+      - name: daily_revenue
+        description: "Sum of order_total for completed orders"
+        data_type: numeric
+        tests:
+          - not_null
+      - name: order_count
+        description: "Number of distinct orders"
+        data_type: bigint
+      - name: customer_count
+        description: "Number of distinct customers"
+        data_type: bigint

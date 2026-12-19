@@ -1,0 +1,46 @@
+version: 2
+
+models:
+  - name: int_customers
+    description: "Customer dimension from staging"
+    columns:
+      - name: customer_id
+        description: "Primary key"
+        tests:
+          - unique
+          - not_null
+
+  - name: int_products
+    description: "Product dimension from staging"
+    columns:
+      - name: product_id
+        description: "Primary key"
+        tests:
+          - unique
+          - not_null
+
+  - name: int_order_items
+    description: "Order items with line_total calculated"
+    columns:
+      - name: order_item_id
+        description: "Primary key"
+        tests:
+          - unique
+          - not_null
+      - name: line_total
+        description: "quantity * unit_price"
+        tests:
+          - not_null
+
+  - name: int_order_totals
+    description: "Orders joined with order items, calculating order_total"
+    columns:
+      - name: order_id
+        description: "Primary key"
+        tests:
+          - unique
+          - not_null
+      - name: order_total
+        description: "Sum of quantity * unit_price per order"
+        tests:
+          - not_null

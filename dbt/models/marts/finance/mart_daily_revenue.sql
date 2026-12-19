@@ -1,4 +1,15 @@
-{{ config(materialized='table') }}
+{{ config(
+    materialized='table',
+    contract={
+        'enforced': true,
+        'columns': {
+            'revenue_date': 'date',
+            'daily_revenue': 'numeric',
+            'order_count': 'bigint',
+            'customer_count': 'bigint'
+        }
+    }
+) }}
 
 select
     ordered_at::date as revenue_date,

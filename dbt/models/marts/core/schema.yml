@@ -1,0 +1,104 @@
+version: 2
+
+models:
+  - name: dim_customers
+    description: "Customer dimension table"
+    columns:
+      - name: customer_id
+        description: "Primary key"
+        data_type: integer
+        tests:
+          - unique
+          - not_null
+      - name: name
+        description: "Customer name"
+        data_type: text
+      - name: email
+        description: "Customer email"
+        data_type: text
+      - name: city
+        description: "Customer city"
+        data_type: text
+      - name: created_at
+        description: "Customer creation timestamp"
+        data_type: timestamp
+      - name: updated_at
+        description: "Customer last update timestamp"
+        data_type: timestamp
+
+  - name: dim_products
+    description: "Product dimension table"
+    columns:
+      - name: product_id
+        description: "Primary key"
+        data_type: integer
+        tests:
+          - unique
+          - not_null
+      - name: name
+        description: "Product name"
+        data_type: text
+      - name: category
+        description: "Product category"
+        data_type: text
+      - name: unit_price
+        description: "Product unit price"
+        data_type: numeric
+      - name: updated_at
+        description: "Product last update timestamp"
+        data_type: timestamp
+
+  - name: fct_orders
+    description: "Fact table for orders, incremental by updated_at"
+    columns:
+      - name: order_id
+        description: "Primary key"
+        data_type: integer
+        tests:
+          - unique
+          - not_null
+      - name: customer_id
+        description: "Customer who placed the order"
+        data_type: integer
+      - name: status
+        description: "Order status"
+        data_type: text
+      - name: ordered_at
+        description: "Order placement timestamp"
+        data_type: timestamp
+      - name: updated_at
+        description: "Order last update timestamp"
+        data_type: timestamp
+      - name: order_total
+        description: "Total order amount"
+        data_type: numeric
+
+  - name: fct_order_items
+    description: "Fact table for order line items"
+    columns:
+      - name: order_item_id
+        description: "Primary key"
+        data_type: integer
+        tests:
+          - unique
+          - not_null
+      - name: order_id
+        description: "Order this line belongs to"
+        data_type: integer
+      - name: product_id
+        description: "Product purchased"
+        data_type: integer
+      - name: quantity
+        description: "Quantity purchased"
+        data_type: integer
+      - name: unit_price
+        description: "Unit price at time of purchase"
+        data_type: numeric
+      - name: line_total
+        description: "quantity * unit_price"
+        data_type: numeric
+        tests:
+          - not_null
+      - name: ordered_at
+        description: "Order placement timestamp"
+        data_type: timestamp
